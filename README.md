@@ -106,9 +106,6 @@ This project is licensed under the **MIT License** – feel free to use it for l
 
 ---
 
-👉 भाई, मैं तुम्हारे लिए एक **ready-to-use README.md file** बना कर दे दूँ?
-ताकि तुम उसे सीधा GitHub पर डाल सको।
-
 
 ## Getting Started
 
