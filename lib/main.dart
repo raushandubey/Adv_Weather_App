@@ -12,16 +12,18 @@ void main() {
 /// AI Service (Simple, On-Device)
 /// -----------------------------
 class AIService {
+  /// Generate smart weather summary
   static String generateWeatherSummary(Map<String, dynamic> weatherData, String city) {
-    // Always use Celsius for logic (OpenWeather units=metric)
-    final double temp = (weatherData['main']['temp'] as num).toDouble();
-    final int humidity = (weatherData['main']['humidity'] as num).toInt();
-    final String condition = (weatherData['weather'][0]['main'] as String);
-    final String desc = (weatherData['weather'][0]['description'] as String);
+    final double temp = (weatherData['main']?['temp'] as num?)?.toDouble() ?? 0.0;
+    final int humidity = (weatherData['main']?['humidity'] as num?)?.toInt() ?? 0;
+    final String condition = (weatherData['weather']?[0]?['main'] as String?) ?? "Unknown";
+    final String desc = (weatherData['weather']?[0]?['description'] as String?) ?? "No data";
+    final double wind = (weatherData['wind']?['speed'] as num?)?.toDouble() ?? 0.0;
 
-    String base =
-        "आज $city में $desc है (${temp.toStringAsFixed(0)}°C, Humidity ${humidity}%). ";
+    String base = "आज $city में $desc है "
+        "(${temp.toStringAsFixed(0)}°C, Humidity $humidity%, Wind ${wind.toStringAsFixed(1)} m/s). ";
 
+    // Weather condition hints
     if (condition.toLowerCase().contains('thunder')) {
       base += "⛈️ गरज के साथ बारिश के संकेत हैं, बाहर जाते समय सावधानी रखें। ";
     } else if (condition.toLowerCase().contains('rain') ||
@@ -35,46 +37,91 @@ class AIService {
       base += "☁️ बादल छाए रहेंगे, तापमान आरामदायक रह सकता है। ";
     }
 
-    if (temp >= 35) {
-      base += "🥵 तेज़ गर्मी महसूस होगी; पानी ज्यादा पिएँ।";
+    // Wind condition
+    if (wind >= 10) {
+      base += "💨 हवा तेज़ चल रही है, बाहर निकलते समय ध्यान रखें। ";
+    }
+
+    // Temperature logic
+    if (temp >= 38) {
+      base += "🥵 बहुत तेज़ गर्मी है; पर्याप्त पानी पिएँ और धूप से बचें।";
+    } else if (temp >= 30) {
+      base += "🌡️ गर्मी है; हल्के कपड़े और हाइड्रेशन ज़रूरी।";
+    } else if (temp <= 5) {
+      base += "❄️ बेहद ठंड है; लेयरिंग और गरम कपड़े पहनें।";
     } else if (temp <= 12) {
-      base += "🥶 ठंडक ज़्यादा है; गरम कपड़े पहनें।";
+      base += "🥶 ठंडक ज़्यादा है; जैकेट ज़रूरी।";
     } else {
       base += "🙂 तापमान सामान्य दायरे में है।";
     }
     return base;
   }
 
+  /// Outfit suggestion
   static String suggestOutfit(double tempC, String condition) {
     final c = condition.toLowerCase();
     if (tempC >= 35) {
-      return "बहुत गर्मी 🔥—हल्के cotton/linen कपड़े, कैप/स्नैपबैक, sunglasses व पानी साथ रखें।";
+      return "🔥 गर्मी—हल्के cotton/linen कपड़े, कैप, sunglasses और पानी साथ रखें।";
     } else if (tempC <= 12) {
-      return "ठंडा मौसम 🧥—जैकेट/स्वेटर, फुल-स्लीव, बंद जूते व अगर हवा है तो स्कार्फ/बीनी।";
+      return "🧥 ठंड—जैकेट, फुल-स्लीव कपड़े, मोज़े और गरम टोपी/स्कार्फ।";
     } else if (c.contains('rain') || c.contains('drizzle') || c.contains('thunder')) {
-      return "बारिश वाला मूड 🌧️—हूडेड जैकेट/रेनकोट, वाटर-रेज़िस्टेंट जूते, छाता।";
+      return "🌧️ बारिश—रेनकोट/हूडेड जैकेट, वाटरप्रूफ जूते, छाता।";
+    } else if (c.contains('snow')) {
+      return "❄️ बर्फ—हेवी जैकेट, बूट्स, ग्लव्स और वॉटरप्रूफ लेयर्स।";
     } else {
-      return "कैज़ुअल आरामदायक 👕—टी-शर्ट/शर्ट + जींस/चिनो, आरामदेह स्नीकर्स।";
+      return "👕 कैज़ुअल—टी-शर्ट/शर्ट, जींस/चिनो और आरामदेह स्नीकर्स।";
     }
   }
 
-  static String suggestActivity(double tempC, String condition, int humidity, double windMS) {
-    final c = condition.toLowerCase();
-    if (c.contains('thunder')) {
-      return "गरज/बिजली ⚡—indoor activities बेहतर (मूवी/गेम्स/जिम)।";
-    }
-    if (c.contains('rain') || c.contains('drizzle')) {
-      return "बारिश 🌧️—कैफ़े/मॉल/इंडोर वर्कआउट/सीरीज़ बिंज बढ़िया रहेगा।";
-    }
-    if (tempC >= 35 || humidity >= 75) {
-      return "गर्मी/ह्यूमिड 🥵—सुबह/शाम की walk या indoor कसरत; दोपहर का आउटडोर avoid।";
-    }
-    if (tempC >= 18 && tempC <= 30 && windMS < 6) {
-      return "परफेक्ट आउटडोर 🏞️—cycling, पार्क walk, पिकनिक, शाम की जॉग।";
-    }
-    return "नॉर्मल दिन 🙂—अपनी daily routine आराम से करें, हल्की outdoor activity ठीक है।";
+  /// Activity suggestion
+static String suggestActivity(double tempC, String condition, int humidity, double windMS) {
+  final c = condition.toLowerCase();
+
+  // 1. Dangerous weather first
+  if (c.contains('thunder') || c.contains('storm')) {
+    return "⚡ गरज/तूफ़ान—बाहर बिल्कुल मत जाएँ। Indoor activities (मूवी, गेम्स, जिम, पढ़ाई) ही करें।";
   }
+
+  // 2. Rain conditions
+  if (c.contains('rain') || c.contains('drizzle')) {
+    return "🌧️ बारिश—कैफ़े/मॉल/इंडोर वर्कआउट या सीरीज़ बिंज बढ़िया रहेगा। भीगने से बचें।";
+  }
+
+  // 3. Snow conditions
+  if (c.contains('snow')) {
+    return "❄️ बर्फबारी—सर्दी से बचाव के साथ snow-walk, hot coffee, या घर में cozy मूवी टाइम।";
+  }
+
+  // 4. Extreme heat or humidity
+  if (tempC >= 35) {
+    return "🥵 बहुत गर्मी—सुबह/शाम की walk ठीक है लेकिन दोपहर का outdoor avoid करें। Indoor games या light yoga करें।";
+  }
+  if (humidity >= 80 && tempC > 28) {
+    return "💧 बहुत उमस—indoor रहना बेहतर, हाइड्रेशन बनाए रखें। हल्की indoor activity करें।";
+  }
+
+  // 5. Perfect weather for outdoors
+  if (tempC >= 18 && tempC <= 30 && windMS < 6 && c.contains('clear')) {
+    return "☀️ परफेक्ट आउटडोर—cycling, पार्क walk, पिकनिक या evening जॉग।";
+  }
+
+  // 6. Cloudy but comfortable
+  if (c.contains('cloud') && tempC >= 18 && tempC <= 30) {
+    return "☁️ हल्के बादल—outdoor sports या casual walk अच्छा रहेगा।";
+  }
+
+  // 7. Cool weather
+  if (tempC <= 12) {
+    return "🥶 ठंडा मौसम—ज्यादा बाहर मत निकलें, indoor activities या गरम पेय का आनंद लें।";
+  }
+
+  // 8. Default fallback
+  return "🙂 सामान्य दिन—daily routine आराम से करें, हल्की outdoor activity भी ठीक है।";
 }
+}
+
+
+
 
 /// -----------------------------
 /// App Root
@@ -85,7 +132,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Weather App',
+      title: 'Adv Weather App',
       theme: ThemeData(
         primarySwatch: Colors.blue,
         brightness: Brightness.light,
